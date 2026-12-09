@@ -1,6 +1,8 @@
 package com.vinicius.ecommerce.service;
 
 import com.vinicius.ecommerce.dto.request.ProdutoRequest;
+import com.vinicius.ecommerce.dto.request.ProdutoUpdateRequest;
+import com.vinicius.ecommerce.dto.response.ProdutoResponse;
 import com.vinicius.ecommerce.entity.Categoria;
 import com.vinicius.ecommerce.entity.Produto;
 import com.vinicius.ecommerce.exception.ResourceNotFoundException;
@@ -30,11 +32,32 @@ public class ProdutoService {
 
     public Produto buscar(Long id) { return encontrar(id); }
 
+//     nesse metodo ele pode alterar tanto só um campo ou todos
     @Transactional
-    public Produto atualizar(Long id, ProdutoRequest request) {
+    public ProdutoResponse atualizarParcial(Long id, ProdutoUpdateRequest request) {
         Produto produto = encontrar(id);
-        preencher(produto, request);
-        return produtoRepository.save(produto);
+        if (request.nome() != null && !request.nome().isBlank()) {
+            produto.setNome(request.nome().trim());
+        }
+        if (request.descricao() != null && !request.descricao().isBlank()) {
+            produto.setDescricao(request.descricao().trim());
+        }
+        if (request.preco() != null) {
+            produto.setPreco(request.preco());
+        }
+        if (request.estoque() != null) {
+            produto.setEstoque(request.estoque());
+        }
+        if (request.categoriaId() != null) {
+            Categoria categoria = categoriaRepository.findById(request.categoriaId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Categoria não encontrada: " + request.categoriaId()));
+            produto.setCategoria(categoria);
+        }
+        if (request.ativo() != null) {
+            produto.setAtivo(request.ativo());
+        }
+        return ProdutoResponse.from(produtoRepository.save(produto));
     }
 
     public Page<Produto> listar(String nome, Long categoriaId, BigDecimal precoMin,

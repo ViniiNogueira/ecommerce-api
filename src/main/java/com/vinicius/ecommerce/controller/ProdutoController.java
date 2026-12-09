@@ -1,6 +1,7 @@
 package com.vinicius.ecommerce.controller;
 
 import com.vinicius.ecommerce.dto.request.ProdutoRequest;
+import com.vinicius.ecommerce.dto.request.ProdutoUpdateRequest;
 import com.vinicius.ecommerce.dto.response.ProdutoResponse;
 import com.vinicius.ecommerce.service.ProdutoService;
 import jakarta.validation.Valid;
@@ -14,8 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,10 +47,10 @@ public class ProdutoController {
         return ProdutoResponse.from(produtoService.buscar(id));
     }
 
-    @PutMapping("/{id}")
-    @Operation(summary = "Atualizar produto")
-    public ProdutoResponse atualizar(@PathVariable Long id, @Valid @RequestBody ProdutoRequest request) {
-        return ProdutoResponse.from(produtoService.atualizar(id, request));
+    @PatchMapping("/{id}")
+    @Operation(summary = "Atualizar parcialmente produto")
+    public ProdutoResponse atualizar(@PathVariable Long id, @Valid @RequestBody ProdutoUpdateRequest request) {
+        return produtoService.atualizarParcial(id, request);
     }
 
     @GetMapping
