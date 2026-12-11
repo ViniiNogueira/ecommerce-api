@@ -12,10 +12,12 @@ import static org.mockito.Mockito.when;
 import com.vinicius.ecommerce.dto.request.UsuarioRequest;
 import com.vinicius.ecommerce.dto.request.UsuarioUpdateRequest;
 import com.vinicius.ecommerce.entity.Role;
+import com.vinicius.ecommerce.entity.StatusPedido;
 import com.vinicius.ecommerce.entity.Usuario;
 import com.vinicius.ecommerce.exception.BusinessException;
 import com.vinicius.ecommerce.exception.ResourceNotFoundException;
 import com.vinicius.ecommerce.repository.UsuarioRepository;
+import com.vinicius.ecommerce.repository.PedidoRepository;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
+    @Mock private PedidoRepository pedidoRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @InjectMocks private UsuarioService usuarioService;
 
@@ -127,12 +130,29 @@ class UsuarioServiceTest {
     void deleteDesativaSemRemover() {
         Usuario usuario = usuario();
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(pedidoRepository.existsByUsuarioIdAndStatusIn(1L, java.util.List.of(
+                StatusPedido.AGUARDANDO_PAGAMENTO, StatusPedido.PREPARANDO, StatusPedido.EM_ENTREGA)))
+                .thenReturn(false);
 
         usuarioService.desativar(1L);
 
         assertFalse(usuario.isAtivo());
         verify(usuarioRepository).save(usuario);
         verify(usuarioRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteBloqueiaUsuarioComPedidoEmAndamento() {
+        Usuario usuario = usuario();
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(pedidoRepository.existsByUsuarioIdAndStatusIn(1L, java.util.List.of(
+                StatusPedido.AGUARDANDO_PAGAMENTO, StatusPedido.PREPARANDO, StatusPedido.EM_ENTREGA)))
+                .thenReturn(true);
+
+        assertThrows(BusinessException.class, () -> usuarioService.desativar(1L));
+
+        assertTrue(usuario.isAtivo());
+        verify(usuarioRepository, never()).save(any());
     }
 
     @Test

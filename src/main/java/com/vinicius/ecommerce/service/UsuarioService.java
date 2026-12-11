@@ -4,10 +4,12 @@ import com.vinicius.ecommerce.dto.request.UsuarioRequest;
 import com.vinicius.ecommerce.dto.request.UsuarioUpdateRequest;
 import com.vinicius.ecommerce.entity.Role;
 import com.vinicius.ecommerce.entity.Usuario;
+import com.vinicius.ecommerce.entity.StatusPedido;
 import com.vinicius.ecommerce.exception.BusinessException;
 import com.vinicius.ecommerce.exception.InvalidPasswordException;
 import com.vinicius.ecommerce.exception.ResourceNotFoundException;
 import com.vinicius.ecommerce.repository.UsuarioRepository;
+import com.vinicius.ecommerce.repository.PedidoRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PedidoRepository pedidoRepository;
 
     @Transactional
     public Usuario criar(UsuarioRequest request) {
@@ -68,6 +71,10 @@ public class UsuarioService {
     @Transactional
     public void desativar(Long id) {
         Usuario usuario = encontrarAtivo(id);
+        if (pedidoRepository.existsByUsuarioIdAndStatusIn(id, java.util.List.of(
+                StatusPedido.AGUARDANDO_PAGAMENTO, StatusPedido.PREPARANDO, StatusPedido.EM_ENTREGA))) {
+            throw new BusinessException("Usuário possui pedido em andamento e não pode ser desativado");
+        }
         usuario.setAtivo(false);
         usuarioRepository.save(usuario);
     }

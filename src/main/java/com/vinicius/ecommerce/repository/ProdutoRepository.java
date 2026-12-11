@@ -5,11 +5,21 @@ import java.math.BigDecimal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     boolean existsByCategoriaId(Long categoriaId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Produto p set p.estoque = p.estoque - :qtd "
+            + "where p.id = :id and p.ativo = true and p.estoque >= :qtd")
+    int baixarEstoque(@Param("id") Long id, @Param("qtd") int qtd);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Produto p set p.estoque = p.estoque + :qtd where p.id = :id")
+    int devolverEstoque(@Param("id") Long id, @Param("qtd") int qtd);
 
     @Query("""
             select p from Produto p
