@@ -36,6 +36,10 @@ public class Pedido {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "entregador_id")
+    private Funcionario entregador;
+
     @Column(nullable = false)
     private Instant dataHora;
 
@@ -49,8 +53,13 @@ public class Pedido {
     private FormaPagamento formaPagamento;
 
     private String cep;
+    private String nomeDestinatario;
+    private String logradouro;
     private String numero;
     private String complemento;
+    private String bairro;
+    private String cidade;
+    private String uf;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemPedido> itens = new ArrayList<>();
@@ -68,6 +77,21 @@ public class Pedido {
 
     public void adicionarItem(Produto produto, int quantidade, BigDecimal precoUnitario) {
         itens.add(ItemPedido.criar(this, produto, quantidade, precoUnitario));
+    }
+
+    public void copiarEndereco(Endereco endereco) {
+        nomeDestinatario = endereco.getNomeDestinatario();
+        cep = endereco.getCep();
+        logradouro = endereco.getLogradouro();
+        numero = endereco.getNumero();
+        complemento = endereco.getComplemento();
+        bairro = endereco.getBairro();
+        cidade = endereco.getCidade();
+        uf = endereco.getUf();
+    }
+
+    public void atribuirEntregador(Funcionario entregador) {
+        this.entregador = entregador;
     }
 
     public BigDecimal calcularTotal() {

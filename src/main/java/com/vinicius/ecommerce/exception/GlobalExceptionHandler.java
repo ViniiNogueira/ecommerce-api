@@ -30,6 +30,17 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
+    @ExceptionHandler({CepInvalidoException.class, CepNaoEncontradoException.class})
+    public ResponseEntity<ErrorResponse> cepInvalido(RuntimeException ex, HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ViaCepUnavailableException.class)
+    public ResponseEntity<ErrorResponse> viaCepUnavailable(ViaCepUnavailableException ex,
+                                                            HttpServletRequest request) {
+        return response(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> conflict(BusinessException ex, HttpServletRequest request) {
         return response(HttpStatus.CONFLICT, ex.getMessage(), request);

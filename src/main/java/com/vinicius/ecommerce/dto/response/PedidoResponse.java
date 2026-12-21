@@ -9,7 +9,9 @@ import java.util.List;
 
 public record PedidoResponse(Long id, Long usuarioId, String nomeUsuario, Instant dataHora,
                              StatusPedido status, FormaPagamento formaPagamento, String cep,
-                             String numero, String complemento, BigDecimal total,
+                             String nomeDestinatario, String logradouro, String numero, String complemento,
+                             String bairro, String cidade, String uf, Long entregadorId, String entregadorNome,
+                             BigDecimal total,
                              List<ItemPedidoResponse> itens) {
     public PedidoResponse {
         itens = List.copyOf(itens);
@@ -18,7 +20,11 @@ public record PedidoResponse(Long id, Long usuarioId, String nomeUsuario, Instan
     public static PedidoResponse from(Pedido pedido) {
         return new PedidoResponse(pedido.getId(), pedido.getUsuario().getId(),
                 pedido.getUsuario().getNome(), pedido.getDataHora(), pedido.getStatus(),
-                pedido.getFormaPagamento(), pedido.getCep(), pedido.getNumero(), pedido.getComplemento(),
+                pedido.getFormaPagamento(), pedido.getCep(), pedido.getNomeDestinatario(),
+                pedido.getLogradouro(), pedido.getNumero(), pedido.getComplemento(), pedido.getBairro(),
+                pedido.getCidade(), pedido.getUf(),
+                pedido.getEntregador() == null ? null : pedido.getEntregador().getId(),
+                pedido.getEntregador() == null ? null : pedido.getEntregador().getUsuario().getNome(),
                 pedido.calcularTotal(), pedido.getItens().stream().map(ItemPedidoResponse::from).toList());
     }
 }

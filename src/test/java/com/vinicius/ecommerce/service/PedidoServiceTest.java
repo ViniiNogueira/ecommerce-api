@@ -16,6 +16,9 @@ import com.vinicius.ecommerce.dto.request.PedidoRequest;
 import com.vinicius.ecommerce.dto.response.PedidoResumoResponse;
 import com.vinicius.ecommerce.dto.response.ProdutoMaisVendidoResponse;
 import com.vinicius.ecommerce.entity.Carrinho;
+import com.vinicius.ecommerce.entity.Endereco;
+import com.vinicius.ecommerce.entity.Funcionario;
+import com.vinicius.ecommerce.entity.Cargo;
 import com.vinicius.ecommerce.entity.FormaPagamento;
 import com.vinicius.ecommerce.entity.ItemCarrinho;
 import com.vinicius.ecommerce.entity.Pedido;
@@ -26,6 +29,8 @@ import com.vinicius.ecommerce.entity.Usuario;
 import com.vinicius.ecommerce.exception.BusinessException;
 import com.vinicius.ecommerce.exception.ResourceNotFoundException;
 import com.vinicius.ecommerce.repository.CarrinhoRepository;
+import com.vinicius.ecommerce.repository.EnderecoRepository;
+import com.vinicius.ecommerce.repository.FuncionarioRepository;
 import com.vinicius.ecommerce.repository.ItemPedidoRepository;
 import com.vinicius.ecommerce.repository.PedidoRepository;
 import com.vinicius.ecommerce.repository.ProdutoRepository;
@@ -50,6 +55,8 @@ class PedidoServiceTest {
     @Mock private CarrinhoRepository carrinhoRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ProdutoRepository produtoRepository;
+    @Mock private EnderecoRepository enderecoRepository;
+    @Mock private FuncionarioRepository funcionarioRepository;
     @InjectMocks private PedidoService pedidoService;
 
     @Test
@@ -66,6 +73,8 @@ class PedidoServiceTest {
         ItemCarrinho mantido = carrinho.getItens().get(1);
         mantido.setSelecionado(false);
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(enderecoRepository.findByIdAndUsuarioIdAndAtivoTrue(5L, 1L))
+                .thenReturn(Optional.of(endereco(usuario)));
         when(carrinhoRepository.buscarComItensEProdutosPorUsuarioId(1L)).thenReturn(Optional.of(carrinho));
         when(produtoRepository.baixarEstoque(10L, 3)).thenReturn(1);
         when(produtoRepository.baixarEstoque(20L, 2)).thenReturn(1);
@@ -83,6 +92,10 @@ class PedidoServiceTest {
         assertEquals(List.of(10L, 20L), response.itens().stream().map(i -> i.produtoId()).toList());
         assertEquals(new BigDecimal("3.25"), response.itens().getFirst().precoUnitario());
         assertEquals(new BigDecimal("34.75"), response.total());
+        assertEquals("01000000", response.cep());
+        assertEquals("Praça da Sé", response.logradouro());
+        assertEquals("42", response.numero());
+        assertEquals("apto 3", response.complemento());
         assertEquals(List.of(mantido), carrinho.getItens());
         InOrder ordem = inOrder(produtoRepository);
         ordem.verify(produtoRepository).baixarEstoque(10L, 3);
@@ -98,6 +111,8 @@ class PedidoServiceTest {
         carrinho.adicionar(produto(10L, "5.00"), 1);
         carrinho.getItens().getFirst().setSelecionado(false);
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(enderecoRepository.findByIdAndUsuarioIdAndAtivoTrue(5L, 1L))
+                .thenReturn(Optional.of(endereco(usuario)));
         when(carrinhoRepository.buscarComItensEProdutosPorUsuarioId(1L)).thenReturn(Optional.of(carrinho));
 
         assertThrows(BusinessException.class, () -> pedidoService.checkout(1L, pedidoRequest()));
@@ -112,6 +127,8 @@ class PedidoServiceTest {
         carrinho.setUsuario(usuario);
         carrinho.adicionar(produto(10L, "5.00"), 1);
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(enderecoRepository.findByIdAndUsuarioIdAndAtivoTrue(5L, 1L))
+                .thenReturn(Optional.of(endereco(usuario)));
         when(carrinhoRepository.buscarComItensEProdutosPorUsuarioId(1L)).thenReturn(Optional.of(carrinho));
         when(produtoRepository.baixarEstoque(10L, 1)).thenReturn(0);
 
@@ -121,11 +138,21 @@ class PedidoServiceTest {
     }
 
     @Test
+    void checkoutEnderecoInexistenteRetorna404AntesDeLerCarrinho() {
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario(1L)));
+        when(enderecoRepository.findByIdAndUsuarioIdAndAtivoTrue(5L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> pedidoService.checkout(1L, pedidoRequest()));
+
+        verify(carrinhoRepository, never()).buscarComItensEProdutosPorUsuarioId(1L);
+    }
+
+    @Test
     void listaPedidosPaginadosDoUsuario() {
         Usuario usuario = usuario(1L);
         PageRequest pagina = PageRequest.of(0, 10);
         PedidoResumoResponse resumo = new PedidoResumoResponse(100L, 1L, "Ana", java.time.Instant.now(),
-                StatusPedido.PREPARANDO, FormaPagamento.PIX, new BigDecimal("8.00"));
+                StatusPedido.PREPARANDO, FormaPagamento.PIX, null, null, new BigDecimal("8.00"));
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
         when(pedidoRepository.buscarResumosDoUsuario(1L, pagina))
                 .thenReturn(new PageImpl<>(List.of(resumo), pagina, 1));
@@ -210,8 +237,99 @@ class PedidoServiceTest {
         verify(itemPedidoRepository).maisVendidos(StatusPedido.CANCELADO, limite);
     }
 
+    @Test
+    void atribuiEntregadorValidoEPermiteSubstituicaoDurantePreparacao() {
+        Pedido pedido = pedido(usuario(1L), 200L, StatusPedido.PREPARANDO,
+                produto(10L, "5.00"), 1, new BigDecimal("5.00"));
+        Funcionario primeiro = funcionario(7L, Role.ENTREGADOR, true, true);
+        Funcionario substituto = funcionario(8L, Role.ENTREGADOR, true, true);
+        when(pedidoRepository.buscarDetalhadoPorId(200L)).thenReturn(Optional.of(pedido));
+        when(funcionarioRepository.findWithUsuarioAndCargoById(7L)).thenReturn(Optional.of(primeiro));
+        when(funcionarioRepository.findWithUsuarioAndCargoById(8L)).thenReturn(Optional.of(substituto));
+        when(pedidoRepository.save(pedido)).thenReturn(pedido);
+
+        pedidoService.atribuirEntregador(200L, 7L);
+        pedidoService.atribuirEntregador(200L, 8L);
+
+        assertEquals(8L, pedido.getEntregador().getId());
+        verify(pedidoRepository, org.mockito.Mockito.times(2)).save(pedido);
+    }
+
+    @Test
+    void funcionarioInexistenteRetorna404() {
+        Pedido pedido = pedido(usuario(1L), 200L, StatusPedido.PREPARANDO,
+                produto(10L, "5.00"), 1, new BigDecimal("5.00"));
+        when(pedidoRepository.buscarDetalhadoPorId(200L)).thenReturn(Optional.of(pedido));
+        when(funcionarioRepository.findWithUsuarioAndCargoById(7L)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> pedidoService.atribuirEntregador(200L, 7L));
+    }
+
+    @Test
+    void rejeitaUsuarioDoEntregadorInativo() {
+        Pedido pedido = pedido(usuario(1L), 200L, StatusPedido.PREPARANDO,
+                produto(10L, "5.00"), 1, new BigDecimal("5.00"));
+        when(pedidoRepository.buscarDetalhadoPorId(200L)).thenReturn(Optional.of(pedido));
+        when(funcionarioRepository.findWithUsuarioAndCargoById(7L))
+                .thenReturn(Optional.of(funcionario(7L, Role.ENTREGADOR, true, false)));
+        assertThrows(BusinessException.class, () -> pedidoService.atribuirEntregador(200L, 7L));
+    }
+
+    @Test
+    void rejeitaAtribuicaoForaDePreparacao() {
+        Pedido pedido = pedido(usuario(1L), 200L, StatusPedido.AGUARDANDO_PAGAMENTO,
+                produto(10L, "5.00"), 1, new BigDecimal("5.00"));
+        when(pedidoRepository.buscarDetalhadoPorId(200L)).thenReturn(Optional.of(pedido));
+        assertThrows(BusinessException.class, () -> pedidoService.atribuirEntregador(200L, 7L));
+        verify(funcionarioRepository, never()).findWithUsuarioAndCargoById(any());
+    }
+
+    @Test
+    void bloqueiaEmEntregaQuandoEntregadorNaoEstaAtivo() {
+        Pedido pedido = pedido(usuario(1L), 200L, StatusPedido.PREPARANDO,
+                produto(10L, "5.00"), 1, new BigDecimal("5.00"));
+        pedido.atribuirEntregador(funcionario(7L, Role.ENTREGADOR, false, true));
+        when(pedidoRepository.buscarDetalhadoPorId(200L)).thenReturn(Optional.of(pedido));
+
+        assertThrows(BusinessException.class,
+                () -> pedidoService.atualizarStatusGerente(200L, StatusPedido.EM_ENTREGA));
+        verify(pedidoRepository, never()).atualizarStatusSeAtual(any(), any(), any());
+    }
+
     private PedidoRequest pedidoRequest() {
-        return new PedidoRequest(FormaPagamento.PIX, "01000000", "42", "apto 3");
+        return new PedidoRequest(FormaPagamento.PIX, 5L);
+    }
+
+    private Endereco endereco(Usuario usuario) {
+        Endereco endereco = new Endereco();
+        endereco.setId(5L);
+        endereco.setUsuario(usuario);
+        endereco.setNomeDestinatario("Ana");
+        endereco.setCep("01000000");
+        endereco.setLogradouro("Praça da Sé");
+        endereco.setNumero("42");
+        endereco.setComplemento("apto 3");
+        endereco.setBairro("Sé");
+        endereco.setCidade("São Paulo");
+        endereco.setUf("SP");
+        endereco.setAtivo(true);
+        endereco.setPrincipal(true);
+        return endereco;
+    }
+
+    private Funcionario funcionario(Long id, Role role, boolean ativo, boolean usuarioAtivo) {
+        Usuario usuario = usuario(1L);
+        usuario.setRole(role);
+        usuario.setAtivo(usuarioAtivo);
+        Cargo cargo = new Cargo();
+        cargo.setId(3L);
+        cargo.setNome("Entregador");
+        cargo.setSalarioBase(new BigDecimal("3000.00"));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(id);
+        funcionario.setUsuario(usuario);
+        funcionario.setCargo(cargo);
+        funcionario.setAtivo(ativo);
+        return funcionario;
     }
 
     private Usuario usuario(Long id) {

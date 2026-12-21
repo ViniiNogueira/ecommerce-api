@@ -9,17 +9,20 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+
+import lombok.AllArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@AllArgsConstructor
 @SpringBootTest
 class ProdutoRepositoryConcurrencyTest {
-    @Autowired private ProdutoRepository produtoRepository;
-    @Autowired private CategoriaRepository categoriaRepository;
-    @Autowired private PlatformTransactionManager transactionManager;
+    private final ProdutoRepository produtoRepository;
+    private final CategoriaRepository categoriaRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Test
     void baixaEstoqueConcorrenteNaoPermiteVenderMaisQueDisponivel() throws Exception {
