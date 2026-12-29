@@ -1,13 +1,15 @@
 package com.vinicius.ecommerce.repository;
 
 import com.vinicius.ecommerce.entity.Usuario;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import jakarta.persistence.LockModeType;
+
+import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByCpf(String cpf);
@@ -19,4 +21,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")
     java.util.Optional<Usuario> buscarPorIdComBloqueio(@Param("id") Long id);
+
+     Optional<Usuario> findByEmail(String username);
+
+
+    // spring security
+
 }

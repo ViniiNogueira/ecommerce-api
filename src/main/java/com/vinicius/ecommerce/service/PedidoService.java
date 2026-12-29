@@ -47,6 +47,8 @@ public class PedidoService {
 
     @Transactional
     public PedidoResponse checkout(Long usuarioId, PedidoRequest request) {
+        carrinhoRepository.buscarParaCheckout(usuarioId)
+                .orElseThrow(() -> new BusinessException("Carrinho não possui itens selecionados"));
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .filter(Usuario::isAtivo)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado: " + usuarioId));

@@ -11,6 +11,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +27,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("/usuarios")
 @RequiredArgsConstructor
+@PreAuthorize("#id == authentication.principal.id or hasRole('GERENTE')")
 @Tag(name = "Usuários")
 public class UsuarioController {
     private final UsuarioService usuarioService;
 
+    @PreAuthorize("hasRole('GERENTE')")
     @PostMapping
     @Operation(summary = "Cadastrar cliente")
     public ResponseEntity<UsuarioResponse> criar(@Valid @RequestBody UsuarioRequest request) {
@@ -39,6 +42,7 @@ public class UsuarioController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @PreAuthorize("hasRole('GERENTE')") // método vence a classe na ordem de prioridade
     @GetMapping
     @Operation(summary = "Listar usuários ativos")
     public Page<UsuarioResponse> listar(@ParameterObject Pageable pageable) {

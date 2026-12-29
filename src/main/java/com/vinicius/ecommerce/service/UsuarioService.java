@@ -34,6 +34,18 @@ public class UsuarioService {
         String email = normalizarEmail(request.email());
         validarUnicos(cpf, email, null);
 
+/*      por ser um optional ele nao vai retornar null nunca
+ *    que representa um valor presente ou ausente, evitando NullPointerException
+ *
+ *     if (usuarioRepository.findByEmail(email) != null) {
+ *          throw new IllegalArgumentException("email ja possui conta!");
+ *       }
+ */
+
+        if (usuarioRepository.findByEmail(email).isPresent()) {
+            throw new BusinessException("E-mail já possui conta!");
+        }
+
         Usuario usuario = new Usuario();
         usuario.setCpf(cpf);
         usuario.setNome(normalizarNome(request.nome()));

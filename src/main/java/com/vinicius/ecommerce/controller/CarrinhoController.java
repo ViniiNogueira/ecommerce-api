@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("/carrinhos")
 @RequiredArgsConstructor
+@PreAuthorize(" #usuarioId == authentication.principal.id or hasRole('GERENTE')")
 @Tag(name = "Carrinhos")
 public class CarrinhoController {
     private final CarrinhoService carrinhoService;

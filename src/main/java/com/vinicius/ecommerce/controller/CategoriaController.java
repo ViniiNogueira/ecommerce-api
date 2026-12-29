@@ -8,6 +8,7 @@ import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +29,7 @@ public class CategoriaController {
 
     private final CategoriaService categoriaService;
 
+    @PreAuthorize("hasRole('GERENTE')")
     @PostMapping
     @Operation(summary = "Criar categoria") //@Operation é do Swagger, só documenta, Não muda como o código funciona.
     public ResponseEntity<CategoriaResponse> criar(@Valid @RequestBody CategoriaRequest request) {
@@ -49,12 +51,14 @@ public class CategoriaController {
         return CategoriaResponse.from(categoriaService.buscar(id));
     }
 
+    @PreAuthorize("hasRole('GERENTE')")
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar categoria")
     public CategoriaResponse atualizar(@PathVariable Long id, @Valid @RequestBody CategoriaRequest request) {
         return CategoriaResponse.from(categoriaService.atualizar(id, request));
     }
 
+    @PreAuthorize("hasRole('GERENTE')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Excluir categoria")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {

@@ -12,6 +12,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,6 +33,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ProdutoController {
     private final ProdutoService produtoService;
 
+    @PreAuthorize("hasRole('GERENTE')")
     @PostMapping
     @Operation(summary = "Criar produto")
     public ResponseEntity<ProdutoResponse> criar(@Valid @RequestBody ProdutoRequest request) {
@@ -47,6 +49,7 @@ public class ProdutoController {
         return ProdutoResponse.from(produtoService.buscar(id));
     }
 
+    @PreAuthorize("hasRole('GERENTE')")
     @PatchMapping("/{id}")
     @Operation(summary = "Atualizar parcialmente produto")
     public ProdutoResponse atualizar(@PathVariable Long id, @Valid @RequestBody ProdutoUpdateRequest request) {
@@ -64,6 +67,7 @@ public class ProdutoController {
                 .map(ProdutoResponse::from);
     }
 
+    @PreAuthorize("hasRole('GERENTE')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Desativar produto")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {

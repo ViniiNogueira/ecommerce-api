@@ -38,6 +38,7 @@ public class FuncionarioService {
             throw new BusinessException("Usuário já possui registro de funcionário");
         }
         Cargo cargo = buscarCargo(request.cargoId());
+        validarCargo(usuario, cargo);
         Funcionario funcionario = new Funcionario();
         funcionario.setUsuario(usuario);
         funcionario.setCargo(cargo);
@@ -54,7 +55,9 @@ public class FuncionarioService {
     @Transactional
     public FuncionarioResponse alterarCargo(Long id, FuncionarioCargoRequest request) {
         Funcionario funcionario = encontrar(id);
-        funcionario.setCargo(buscarCargo(request.cargoId()));
+        Cargo cargo = buscarCargo(request.cargoId());
+        validarCargo(funcionario.getUsuario(), cargo);
+        funcionario.setCargo(cargo);
         return FuncionarioResponse.from(funcionarioRepository.save(funcionario));
     }
 
@@ -73,5 +76,11 @@ public class FuncionarioService {
     private Cargo buscarCargo(Long cargoId) {
         return cargoRepository.findById(cargoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cargo não encontrado: " + cargoId));
+    }
+
+    private void validarCargo(Usuario usuario, Cargo cargo) {
+        if (cargo.getRole() != usuario.getRole()) {
+            throw new BusinessException("Cargo incompatível com o perfil do usuário");
+        }
     }
 }
