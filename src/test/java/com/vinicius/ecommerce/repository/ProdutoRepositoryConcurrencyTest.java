@@ -17,12 +17,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@AllArgsConstructor
 @SpringBootTest
 class ProdutoRepositoryConcurrencyTest {
-    private final ProdutoRepository produtoRepository;
-    private final CategoriaRepository categoriaRepository;
-    private final PlatformTransactionManager transactionManager;
+
+//    Precisa ser Autowired para nao dar: No ParameterResolver registered.
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void baixaEstoqueConcorrenteNaoPermiteVenderMaisQueDisponivel() throws Exception {

@@ -26,7 +26,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable) // para n guardar sessao
+                .csrf(AbstractHttpConfigurer::disable) // token JWT vai no header, sem cookie de autenticacao
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(
                         exception -> {
@@ -34,12 +34,13 @@ public class SecurityConfig {
                                     .accessDeniedHandler(((request, response,
                                                            accessDeniedException) -> {
                                         response.setStatus(HttpStatus.FORBIDDEN.value());
-                                    })); // faltava o ;
+                                    }));
                         })
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()// para permitir o webDoc funcionar
-                        .requestMatchers("/cargo/**", "/funcionario/**").hasRole("GERENTE") // qualquer rota que comece com /cargo ou /funcionario só pode ser acessada por um usuário com a role GERENTE
+                        .requestMatchers("/cargo/**", "/funcionario/**").hasRole("GERENTE")
+                        // qualquer rota que comece com /cargo ou /funcionario só pode ser acessada por um usuário como GERENTE
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

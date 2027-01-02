@@ -13,12 +13,10 @@ import jakarta.persistence.OrderBy;
 
 import java.util.*;
 
-import lombok.AccessLevel;
+import lombok.*;
+
 import java.time.LocalDate;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

@@ -1,14 +1,5 @@
 package com.vinicius.ecommerce.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import com.vinicius.ecommerce.dto.request.UsuarioRequest;
 import com.vinicius.ecommerce.dto.request.UsuarioUpdateRequest;
 import com.vinicius.ecommerce.entity.Role;
@@ -16,16 +7,23 @@ import com.vinicius.ecommerce.entity.StatusPedido;
 import com.vinicius.ecommerce.entity.Usuario;
 import com.vinicius.ecommerce.exception.BusinessException;
 import com.vinicius.ecommerce.exception.ResourceNotFoundException;
-import com.vinicius.ecommerce.repository.UsuarioRepository;
 import com.vinicius.ecommerce.repository.PedidoRepository;
-import java.time.LocalDate;
-import java.util.Optional;
+import com.vinicius.ecommerce.repository.UsuarioRepository;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
@@ -33,6 +31,23 @@ class UsuarioServiceTest {
     @Mock private PedidoRepository pedidoRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @InjectMocks private UsuarioService usuarioService;
+
+    @Test
+    public void criaUsuarioValidado() {
+        UsuarioRequest dto = new UsuarioRequest(
+                "46720157850", "José", "jose@exemplo.com", "123456",
+                LocalDate.of(2000, 1, 1));
+
+        Mockito.when(usuarioRepository.save(Mockito.any(Usuario.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var resultado = usuarioService.criar(dto);
+
+        Assertions.assertEquals("José", resultado.getNome());
+        Assertions.assertEquals("jose@exemplo.com", resultado.getEmail());
+        Mockito.verify(usuarioRepository).save(Mockito.any(Usuario.class));
+
+    }
 
     @Test
     void cadastroNormalizaCodificaSenhaEAtribuiCliente() {
